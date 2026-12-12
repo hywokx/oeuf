@@ -126,9 +126,11 @@ magnitude. The counts (evaluated descriptions, unfair subgroups, SPSF) are deter
 
 ## Contributors
 
-OEUF was designed and first implemented by **Brieuc Richoux** during his internship in the Lacodam team (now Hywokx)
-at IRISA (Univ Rennes, CNRS, Inria, INSA Rennes), supervised by **Peggy Cellier**, **Tassadit Bouadi** and
-**Alexandre Termier**.
+OEUF was designed and first implemented by **Brieuc Richoux** during his internship in the Lacodam team (now [Hywokx](https://hywokx.alaua.fr/))
+at IRISA (Univ Rennes, CNRS, Inria, INSA Rennes), supervised by
+**[Peggy Cellier](https://people.irisa.fr/Peggy.Cellier/)**,
+**[Tassadit Bouadi](https://fr.linkedin.com/in/tassaditbouadi)** and
+**[Alexandre Termier](https://atermier.alaua.fr/)**.
 
 **Use of generative AI.** This repository started from the implementation written by Brieuc Richoux during his
 internship, which was then rewritten by Claude Opus 5.5 (Anthropic, reasoning effort: high) into the faster
