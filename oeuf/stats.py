@@ -69,5 +69,5 @@ def audit_statistics(B, unfair, m, alpha=0.05, gamma=0.005):
             sig_bonf += pv < alpha / m
         closed += is_closed(B, path)
     k = len(unfair)
-    return dict(N=B.N, n_star=round(n_star(gamma, alpha, m)), unfair=k, significant=sig, significant_bonferroni=sig_bonf,
+    return dict(N=B.N, n_star=math.ceil(n_star(gamma, alpha, m)), unfair=k, significant=sig, significant_bonferroni=sig_bonf,
                 closed=closed, redundant_share=(1 - closed / k) if k else 0.0, m=m)

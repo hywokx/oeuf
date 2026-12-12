@@ -4,7 +4,7 @@ from itertools import combinations
 
 import numpy as np
 
-from .search import GAMMA, _Selectors
+from .search import GAMMA, _Selectors, gamma_fraction
 
 
 def _encode(X, pred, selectors):
@@ -20,7 +20,8 @@ def count_table_numpy(X, pred, selectors, depth, gamma=GAMMA, budget=None):
     """Exhaustive enumeration of the non-empty subgroups of depth <= depth, by marginalising the table of distinct
     tuples on every subset of attributes (vectorised with NumPy). Returns dict(nonempty, unfair, max_spsf, aborted)."""
     attrs, vals, C, y = _encode(X, pred, selectors)
-    N = len(y); p0 = int(y.sum()) / N
+    N = len(y); P = int(y.sum())
+    g_num, g_den = gamma_fraction(gamma)
     T, inv = np.unique(C, axis=0, return_inverse=True)
     inv = inv.ravel()
     tn = np.bincount(inv, minlength=len(T)).astype(np.int64)
@@ -49,11 +50,10 @@ def count_table_numpy(X, pred, selectors, depth, gamma=GAMMA, budget=None):
             inv2 = inv2.ravel()
             n = np.bincount(inv2, weights=tn[keep], minlength=len(u))
             pos = np.bincount(inv2, weights=tp[keep], minlength=len(u))
-            p = pos / n
-            s = np.abs(p - p0) * (n / N)
-            nonempty += len(u); unfair += int((s > gamma).sum())
+            s = np.abs(N * pos.astype(np.int64) - n.astype(np.int64) * P)     # N^2 SPSF, exact
+            nonempty += len(u); unfair += int((g_den * s > g_num * N * N).sum())
             if len(u):
-                best = max(best, float(s.max()))
+                best = max(best, int(s.max()) / (N * N))
     return dict(nonempty=nonempty, unfair=unfair, max_spsf=best, aborted=False)
 
 
@@ -72,7 +72,8 @@ def count_table_python(X, pred, selectors, depth, gamma=GAMMA):
             full[key] = [1, ys[i]]
         else:
             c[0] += 1; c[1] += ys[i]
-    N = len(ys); P = sum(ys); p0 = P / N; k = len(attrs)
+    N = len(ys); P = sum(ys); k = len(attrs)
+    g_num, g_den = gamma_fraction(gamma)
     cnt = {}
     for size in range(1, min(depth, k) + 1):
         for sub in combinations(range(k), size):
@@ -91,9 +92,9 @@ def count_table_python(X, pred, selectors, depth, gamma=GAMMA):
     for sub, d in cnt.items():
         for key, (n, pp) in d.items():
             nonempty += 1
-            q = abs(pp / n - p0) * (n / N)
-            unfair += q > gamma
-            best = max(best, q)
+            q = abs(N * pp - n * P)
+            unfair += g_den * q > g_num * N * N
+            best = max(best, q / (N * N))
     return dict(nonempty=nonempty, unfair=unfair, max_spsf=best)
 
 
@@ -108,7 +109,8 @@ def count_table_descs(X, pred, selectors, depth, gamma=GAMMA):
     full = {}
     for i, key in enumerate(zip(*cols)):
         c = full.setdefault(key, [0, 0]); c[0] += 1; c[1] += ys[i]
-    N = len(ys); p0 = sum(ys) / N; k = len(attrs); out = {}; nonempty = 0
+    N = len(ys); P = sum(ys); k = len(attrs); out = {}; nonempty = 0
+    g_num, g_den = gamma_fraction(gamma)
     for size in range(1, min(depth, k) + 1):
         for sub in combinations(range(k), size):
             d = {}
@@ -118,7 +120,7 @@ def count_table_descs(X, pred, selectors, depth, gamma=GAMMA):
                     e = d.setdefault(kk, [0, 0]); e[0] += c[0]; e[1] += c[1]
             for kk, (n, pp) in d.items():
                 nonempty += 1
-                q = abs(pp / n - p0) * (n / N)
-                if q > gamma:
-                    out[frozenset((attrs[i], kk[t]) for t, i in enumerate(sub))] = q
+                q = abs(N * pp - n * P)
+                if g_den * q > g_num * N * N:
+                    out[frozenset((attrs[i], kk[t]) for t, i in enumerate(sub))] = q / (N * N)
     return out, nonempty

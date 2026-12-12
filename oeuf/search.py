@@ -7,6 +7,8 @@ For a classifier with predictions y_hat on N individuals, with a share p0 of pos
     oe(d)   = (n_d / N) max(p_d (1 - p0), (1 - p_d) p0)    (optimistic estimate: SPSF(d') <= oe(d) for d' refining d)
 
 where n_d is the number of individuals described by d and p_d their share of positive predictions.
+All comparisons are exact: they use the integer numerators N^2 SPSF(d) = |N pos(d) - n_d P| and
+N^2 oe(d) = max(pos(d) (N - P), neg(d) P), where P is the number of positive predictions, and gamma as a fraction.
 
 Searches (all share the same enumeration and differ only by their pruning):
   - search_all(prune=True)   OEUF-All: reports every description with SPSF > gamma; refines d only if oe(d) >= gamma.
@@ -30,6 +32,7 @@ Two interchangeable evaluation engines (same interface: expand / child):
     This is the engine used in the paper.
 """
 import time
+from fractions import Fraction
 
 import numpy as np
 import pandas as pd
@@ -170,23 +173,28 @@ def _distinct_rows(C, card):
     return T, inv.ravel()
 
 
-def _scores(n, pos, N, p0):
-    """Vectorised SPSF and optimistic estimate; nan for empty descriptions."""
-    with np.errstate(divide="ignore", invalid="ignore"):
-        p = pos / n
-        r = n / N
-        s = np.abs(p - p0) * r
-        oe = np.maximum(p * (1 - p0), (1 - p) * p0) * r
-    return s, oe
+def _scores(n, pos, N, P):
+    """Vectorised integer numerators of SPSF and of the optimistic estimate (both multiplied by N^2)."""
+    n = np.asarray(n, dtype=np.int64); pos = np.asarray(pos, dtype=np.int64)
+    return np.abs(N * pos - n * P), np.maximum(pos * (N - P), (n - pos) * P)
+
+
+def gamma_fraction(gamma):
+    """gamma as an exact fraction (num, den), e.g. 0.005 -> (1, 200)."""
+    f = Fraction(str(gamma)) if isinstance(gamma, float) else Fraction(gamma)
+    return f.numerator, f.denominator
 
 
 def search_all(B, depth, gamma=GAMMA, prune=True, record=True, budget=None):
-    """OEUF-All (prune=True) or the same enumeration without pruning (prune=False).
+    """OEUF-All (prune=True), the same enumeration without pruning (prune=False), or with the minimum support of
+    Sect. 4 only (prune="support": refine d only if (n_d / N) max(p0, 1 - p0) >= gamma, a weaker bound than oe).
 
     Returns dict(evaluated, nonempty, unfair, descs, max_spsf, aborted). descs (if record) lists the unfair
     descriptions as (path of selector indices, n_d, pos(d), SPSF). budget (seconds): stop early if exceeded
     (aborted=True, partial counts)."""
-    N, p0 = B.N, B.p0
+    N, P = B.N, B.P
+    g_num, g_den = gamma_fraction(gamma)
+    thr = g_num * N * N          # SPSF(d) > gamma  <=>  g_den * N^2 SPSF(d) > g_num * N^2
     deadline = None if budget is None else time.perf_counter() + budget
     aborted = False
     evaluated = nonempty = n_unfair = 0
@@ -204,18 +212,21 @@ def search_all(B, depth, gamma=GAMMA, prune=True, record=True, budget=None):
         evaluated += len(cand)
         ne = n > 0
         nonempty += int(ne.sum())
-        s, oe = _scores(n, pos, N, p0)
-        unf = ne & (s > gamma)
+        s, oe = _scores(n, pos, N, P)
+        unf = ne & (g_den * s > thr)
         k = int(unf.sum())
         if k:
             n_unfair += k
             if record:
                 for i in np.flatnonzero(unf):
-                    descs.append((path + (int(cand[i]),), int(n[i]), int(pos[i]), float(s[i])))
+                    descs.append((path + (int(cand[i]),), int(n[i]), int(pos[i]), int(s[i]) / (N * N)))
         if ne.any():
-            best = max(best, float(np.max(s[ne])))
+            best = max(best, int(np.max(s[ne])) / (N * N))
         if len(path) + 1 < depth:
-            exp = ne & (oe >= gamma) if prune else ne
+            if prune == "support":
+                exp = ne & (g_den * np.asarray(n, dtype=np.int64) * max(P, N - P) >= thr)
+            else:
+                exp = ne & (g_den * oe >= thr) if prune else ne
             for i in np.flatnonzero(exp):
                 c = int(cand[i])
                 stack.append((B.child(H, i), path + (c,), used | int(B.sel_bit[c]), c))
@@ -228,8 +239,8 @@ def search_most(B, depth):
     parent is refined (they will all be popped); the decisions (tau, pruning) are taken when each child is popped.
 
     Returns dict(spsf, best (list of paths), evaluated, nonempty, expanded)."""
-    N, p0 = B.N, B.p0
-    tau = 0; best = []
+    N, P = B.N, B.P
+    tau = 0; best = []           # tau = N^2 x best SPSF found so far (integer)
     evaluated = nonempty = expanded = 0
     n, pos, H = B.expand(None, B.root)
     # block = [cand, H, n, pos, path, used, r]  (r = number of elements left to pop, from the last to the first)
@@ -244,21 +255,21 @@ def search_most(B, depth):
         if nd == 0:
             continue
         nonempty += 1
-        p = b[3][i] / nd
-        s = abs(p - p0) * (nd / N)
+        pd = b[3][i]
+        s = abs(N * pd - nd * P)
         c = b[0][i]; desc = b[4] + (c,)
         if s > tau:
             best = [desc]; tau = s
         elif s == tau:
             best.append(desc)
-        if (max(p * (1 - p0), (1 - p) * p0) * (nd / N)) >= tau and len(desc) < depth:
+        if max(pd * (N - P), (nd - pd) * P) >= tau and len(desc) < depth:
             used = b[5] | int(B.sel_bit[c])
             cand = B.children(c, used)
             if len(cand):
                 expanded += 1
                 n, pos, H = B.expand(B.child(b[1], i), cand)
                 stack.append([cand.tolist(), H, n.tolist(), pos.tolist(), desc, used, len(cand)])
-    return dict(spsf=tau, best=best, evaluated=evaluated, nonempty=nonempty, expanded=expanded)
+    return dict(spsf=tau / (N * N), best=best, evaluated=evaluated, nonempty=nonempty, expanded=expanded)
 
 
 def desc_key(B, path):
