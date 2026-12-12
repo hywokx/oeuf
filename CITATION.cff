@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "OEUF: Optimistic Estimates for Unfairness Flagging"
+version: 1.0.0
+license: MIT
+authors:
+  - family-names: Richoux
+    given-names: Brieuc
+  - family-names: Bouadi
+    given-names: Tassadit
+    orcid: "https://orcid.org/0000-0002-6028-4450"
+  - family-names: Cellier
+    given-names: Peggy
+    orcid: "https://orcid.org/0000-0002-1495-2534"
+  - family-names: Termier
+    given-names: Alexandre
+    orcid: "https://orcid.org/0000-0003-1784-0017"
+preferred-citation:
+  type: conference-paper
+  title: "Subgroup Fairness Meets Subgroup Discovery"
+  authors:
+    - family-names: Richoux
+      given-names: Brieuc
+    - family-names: Bouadi
+      given-names: Tassadit
+    - family-names: Cellier
+      given-names: Peggy
+    - family-names: Termier
+      given-names: Alexandre
+  collection-title: "Advances in Intelligent Data Analysis (IDA 2027)"
+  notes: "Submitted"

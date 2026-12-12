@@ -1,0 +1,9 @@
+# Versions used for the experiments of the paper (Python 3.14.6; also tested with Python 3.12).
+numpy==2.5.5
+pandas==2.3.3
+scikit-learn==1.9.0        # rebuilding the train/test splits (scripts/download_data.py)
+folktables==0.0.12         # downloading the ACS datasets
+highspy==1.16.0            # MSD baseline: mixed-integer solver HiGHS
+humancompatible-detect==0.1.6   # MSD baseline: reference implementation
+pyomo==6.11.0              # MSD baseline
+fairlearn==0.15.0          # optional check (experiments/fairlearn_check.py)
