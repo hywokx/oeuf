@@ -7,3 +7,4 @@ highspy==1.16.0            # MSD baseline: mixed-integer solver HiGHS
 humancompatible-detect==0.1.6   # MSD baseline: reference implementation
 pyomo==6.11.0              # MSD baseline
 fairlearn==0.15.0          # optional check (experiments/fairlearn_check.py)
+# certifi-learn==0.2.1     # optional comparison (run_certifi.sh), install by hand

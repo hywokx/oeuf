@@ -112,6 +112,9 @@ Each step can also be run alone:
 | `experiments/tables.py` | Table 2 (LaTeX and Markdown) | seconds | `table2.tex`, `table2.md` |
 | `experiments/scaling.py`, `scaling_summary.py` | Sect. 6.4: scaling to search spaces of more than 10^9 subgroups | about 5 h, mostly MSD (30 min limit per run) | `scaling/*.csv`, `scaling/scaling.md` |
 | `experiments/fairlearn_check.py` | Sect. 6.2: same unfair subgroups with Fairlearn (optional, not in `run_all.sh`) | about 12 h | `fairlearn.csv` |
+| `experiments/support_ablation.py` | Sect. 6.2: OEUF-All against pruning by the minimum support alone | seconds | `support_ablation.csv` |
+| `experiments/fisher_check.py` | Sect. 6.5: Fisher exact test instead of Pearson's test | seconds | `fisher.csv` |
+| `run_certifi.sh` (`certifi_compare.py`, `scaling.py`) | Sect. 6.3–6.4: comparison with the exact branch-and-bound search of CertIFI (optional, needs `pip install certifi-learn`) | about 10 min | `certifi.csv`, `scaling/*_certifi*.csv` |
 
 **Cross-checks.** `check.py` verifies, at every depth and on every dataset, that OEUF-All returns exactly the same
 unfair subgroups, with the same SPSF, as an enumeration of all non-empty subgroups by contingency tables; that the
