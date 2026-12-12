@@ -60,9 +60,11 @@ descriptions, time budgets), use `oeuf.search.search_all` and `oeuf.search.searc
 
 ## Installation
 
-Python 3.12 or later. In the root folder of the repository:
+Python 3.12 or later:
 
 ```bash
+git clone https://github.com/hywokx/oeuf.git
+cd oeuf
 python -m venv .venv
 source .venv/bin/activate          # on Windows: .venv\Scripts\activate
 pip install -r requirements.txt

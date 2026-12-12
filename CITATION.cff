@@ -3,6 +3,7 @@ message: "If you use this software, please cite it as below."
 title: "OEUF: Optimistic Estimates for Unfairness Flagging"
 version: 1.0.0
 license: MIT
+repository-code: "https://github.com/hywokx/oeuf"
 authors:
   - family-names: Richoux
     given-names: Brieuc

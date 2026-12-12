@@ -17,3 +17,6 @@ experiments = ["scikit-learn", "folktables", "highspy", "humancompatible-detect"
 
 [tool.setuptools]
 packages = ["oeuf"]
+
+[project.urls]
+Repository = "https://github.com/hywokx/oeuf"
