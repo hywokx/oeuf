@@ -67,7 +67,7 @@ def main():
     ap.add_argument("--extras", default="", help="attributes to add, in order (comma-separated)")
     ap.add_argument("--ks", default="", help="values of k to run (default: all)")
     ap.add_argument("--methods", default="oeuf_all,no_pruning,count_tables,oeuf_most,msd")
-    ap.add_argument("--budget", type=float, default=300, help="time budget (s) of the enumerations")
+    ap.add_argument("--budget", type=float, default=300, help="time budget (s) of the enumerations and CertIFI")
     ap.add_argument("--msd-limit", type=int, default=1800, help="time limit (s) of MSD")
     ap.add_argument("--msd-stop", action="store_true")
     ap.add_argument("--recode", default="", help="ATTR:q replaces the protected attribute ATTR by ATTR // q")
@@ -84,6 +84,8 @@ def main():
             csv.writer(f).writerow(COLS)
     if "msd" in meths:
         from oeuf.msd import run_msd
+    if any(m.startswith("certifi") for m in meths):
+        import _certifi as CF
     msd_failed, dead = False, set()     # enumerations over budget are not run again for a larger k
     for k in ks:
         add = extras[:k - k0]
@@ -120,6 +122,11 @@ def main():
                 emit(method=meth, evaluated=r["evaluated"], evaluated_nonempty=r["nonempty"], spsf=repr(r["spsf"]),
                      n_maximizers=len(r["best"]), time_s=time.perf_counter() - t, aborted=False,
                      note=" | ".join(B.describe(p) for p in r["best"][:4]))
+            elif meth in ("certifi_msd", "certifi_spsf"):
+                r = CF.run(Xk, a.pred, sel, k, meth.split("_")[1], time_limit=A.budget)
+                emit(method=meth, evaluated=r["nodes"], spsf=repr(r["spsf"]), time_s=time.perf_counter() - t,
+                     aborted=r["reason"] != "optimal", note=f"certifi {CF.VERSION} " + " AND ".join(
+                         f"{x[0]} = {x[1]}" if isinstance(x, tuple) else str(x) for x in r["literals"]))
             elif meth == "msd" and not msd_failed:
                 r = run_msd(Xm, a.pred, attrs, A.msd_limit)
                 proven = bool(r["optimal"]) and not r["error"]
